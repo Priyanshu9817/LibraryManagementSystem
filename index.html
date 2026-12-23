@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Library Management System</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- LOGIN VIEW -->
+  <section id="login-view" class="auth-screen">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="logo-badge">LMS</div>
+        <h1>Library Management System</h1>
+        <p class="muted">Sign in to manage books, staff, and borrowing records.</p>
+      </div>
+
+      <form id="login-form" class="stack-form">
+        <div id="login-error" class="alert alert-error" hidden></div>
+
+        <label class="field-label" for="login-userid">User ID</label>
+        <input id="login-userid" type="text" placeholder="e.g., ADMIN01 or STU01" required autocomplete="username" />
+
+        <label class="field-label" for="login-password">Password</label>
+        <input id="login-password" type="password" placeholder="Enter password" required autocomplete="current-password" />
+
+        <button type="submit" class="btn btn-primary btn-full">Login</button>
+      </form>
+
+      <div class="demo-box">
+        <span class="muted small">1-Click Demo Login (No Setup Required)</span>
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary" onclick="quickLogin('ADMIN01', 'admin123')">
+            Demo Admin
+          </button>
+          <button type="button" class="btn btn-secondary" onclick="quickLogin('STU01', 'student123')">
+            Demo Student
+          </button>
+        </div>
+        <p class="muted tiny">Admin: <code>ADMIN01</code> / <code>admin123</code> &middot; Student: <code>STU01</code> / <code>student123</code></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN DASHBOARD VIEW -->
+  <div id="app-view" class="app-shell" hidden>
+    <header class="navbar">
+      <div class="nav-left">
+        <div class="logo-badge small">LMS</div>
+        <span class="brand-title">Library Management System</span>
+        <span id="user-role-pill" class="role-pill">admin</span>
+      </div>
+      <div class="nav-right">
+        <span id="user-greeting" class="user-greeting"></span>
+        <button id="theme-toggle" class="btn btn-outline btn-sm" type="button">Dark Mode</button>
+        <button id="btn-edit-admin" class="btn btn-outline btn-sm" type="button" onclick="openAdminModal()">Edit Admin</button>
+        <button class="btn btn-danger btn-sm" type="button" onclick="logout()">Logout</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- KPI STATS BAR -->
+      <section class="stats-grid">
+        <div class="stat-card">
+          <span class="muted small">Book Titles</span>
+          <strong id="stat-titles">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="muted small">Available Copies</span>
+          <strong id="stat-copies">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="muted small">Active Issues</span>
+          <strong id="stat-issues">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="muted small">Staff Members</span>
+          <strong id="stat-staff">0</strong>
+        </div>
+      </section>
+
+      <!-- NAVIGATION TABS (mirrors all original Java Dashboard screens) -->
+      <nav class="tabs" role="tablist">
+        <button class="tab active" data-tab="books" onclick="switchTab('books')">Books Available</button>
+        <button class="tab" data-tab="issues" onclick="switchTab('issues')">Issue &amp; Return</button>
+        <button class="tab admin-only" data-tab="staff" onclick="switchTab('staff')">Staff Details</button>
+        <button class="tab admin-only" data-tab="remove" onclick="switchTab('remove')">Quick Remove</button>
+        <button class="tab admin-only" data-tab="data" onclick="switchTab('data')">Backup / Reset</button>
+      </nav>
+
+      <!-- TAB 1: BOOKS AVAILABLE + ADD BOOKS -->
+      <section id="tab-books" class="tab-panel">
+        <div class="grid-books">
+          <div class="card">
+            <div class="card-header">
+              <h2>Books Inventory</h2>
+              <span id="books-count" class="muted small">0 books</span>
+            </div>
+
+            <div class="filter-bar">
+              <input id="book-search" type="text" placeholder="Search by Book ID, name, author, or category..." oninput="renderBooks()" />
+              <select id="book-category-filter" onchange="renderBooks()">
+                <option value="all">All Categories</option>
+              </select>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Book ID</th>
+                    <th>Title &amp; Author</th>
+                    <th>Category</th>
+                    <th>Copies</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="books-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card admin-only" id="add-book-card">
+            <h2 id="book-form-title">Add Books</h2>
+            <p class="muted small">Adding an existing Book Name + Category + Author automatically increments its copies.</p>
+            <form id="book-form" class="stack-form">
+              <input type="hidden" id="book-edit-key" />
+              <label class="field-label" for="book-id">Book ID</label>
+              <input id="book-id" type="text" placeholder="e.g., BK106" required />
+
+              <label class="field-label" for="book-category">Category</label>
+              <input id="book-category" type="text" placeholder="e.g., Computer Science" required />
+
+              <label class="field-label" for="book-name">Book Name</label>
+              <input id="book-name" type="text" placeholder="e.g., Operating System Concepts" required />
+
+              <label class="field-label" for="book-author">Author</label>
+              <input id="book-author" type="text" placeholder="e.g., Abraham Silberschatz" required />
+
+              <label class="field-label" for="book-copies">Copies</label>
+              <input id="book-copies" type="number" min="0" value="1" required />
+
+              <div class="btn-row">
+                <button type="submit" id="book-submit-btn" class="btn btn-primary">Add Book</button>
+                <button type="button" id="book-cancel-btn" class="btn btn-outline" onclick="resetBookForm()" hidden>Cancel</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: ISSUE & RETURN -->
+      <section id="tab-issues" class="tab-panel" hidden>
+        <div class="card">
+          <div class="card-header">
+            <h2>Issued &amp; Returned Books</h2>
+            <span id="issues-count" class="muted small">0 records</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Book ID</th>
+                  <th>Book Name</th>
+                  <th>Borrower</th>
+                  <th>Due Date</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="issues-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: STAFF DETAILS + ADD STAFF (Admin Only) -->
+      <section id="tab-staff" class="tab-panel" hidden>
+        <div class="grid-books">
+          <div class="card">
+            <div class="card-header">
+              <h2>Staff Details</h2>
+              <span id="staff-count" class="muted small">0 staff</span>
+            </div>
+            <div class="filter-bar">
+              <input id="staff-search" type="text" placeholder="Search by Staff ID, name, or contact..." oninput="renderStaff()" />
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Staff ID</th>
+                    <th>Name</th>
+                    <th>Contact</th>
+                    <th>Role</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="staff-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 id="staff-form-title">Add Staff</h2>
+            <form id="staff-form" class="stack-form">
+              <input type="hidden" id="staff-edit-key" />
+              <label class="field-label" for="staff-id">Staff ID</label>
+              <input id="staff-id" type="text" placeholder="e.g., STF104" required />
+
+              <label class="field-label" for="staff-name">Full Name</label>
+              <input id="staff-name" type="text" placeholder="e.g., Priya Nair" required />
+
+              <label class="field-label" for="staff-contact">Contact Number</label>
+              <input id="staff-contact" type="text" placeholder="e.g., 9876543210" required />
+
+              <label class="field-label" for="staff-role">Role</label>
+              <input id="staff-role" type="text" placeholder="e.g., Assistant Librarian" value="Librarian" />
+
+              <div class="btn-row">
+                <button type="submit" id="staff-submit-btn" class="btn btn-primary">Add Staff</button>
+                <button type="button" id="staff-cancel-btn" class="btn btn-outline" onclick="resetStaffForm()" hidden>Cancel</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: QUICK REMOVE (Mirrors Remove_Books & Remove_Staff by ID or Name) -->
+      <section id="tab-remove" class="tab-panel" hidden>
+        <div class="grid-2">
+          <div class="card">
+            <h2>Remove Books</h2>
+            <p class="muted small">Enter exact Book ID or Book Name to delete from inventory.</p>
+            <form id="quick-remove-book-form" class="stack-form">
+              <input id="remove-book-input" type="text" placeholder="Book ID or Book Name (e.g., BK101)" required />
+              <button type="submit" class="btn btn-danger">Remove Book</button>
+            </form>
+          </div>
+          <div class="card">
+            <h2>Remove Staff</h2>
+            <p class="muted small">Enter exact Staff ID or Staff Name to remove from library records.</p>
+            <form id="quick-remove-staff-form" class="stack-form">
+              <input id="remove-staff-input" type="text" placeholder="Staff ID or Staff Name (e.g., STF101)" required />
+              <button type="submit" class="btn btn-danger">Remove Staff</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: BACKUP / IMPORT / RESET -->
+      <section id="tab-data" class="tab-panel" hidden>
+        <div class="card">
+          <h2>Data Backup &amp; Portability</h2>
+          <p class="muted small">
+            All changes are automatically saved in your browser's localStorage. Export a JSON snapshot anytime or reset to sample library data.
+          </p>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" onclick="exportBackup()">Export JSON Backup</button>
+            <label class="btn btn-outline">
+              Import JSON Backup
+              <input type="file" accept="application/json" onchange="importBackup(event)" hidden />
+            </label>
+            <button type="button" class="btn btn-danger" onclick="resetDemoData()">Reset to Demo Data</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- EDIT ADMIN MODAL (Mirrors Edit_Admin.java) -->
+  <div id="admin-modal" class="modal-backdrop" hidden onclick="closeAdminModal(event)">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <h2>Edit Admin Details</h2>
+      <form id="admin-form" class="stack-form">
+        <label class="field-label" for="admin-userid">User ID</label>
+        <input id="admin-userid" type="text" required />
+
+        <label class="field-label" for="admin-name">Name</label>
+        <input id="admin-name" type="text" required />
+
+        <label class="field-label" for="admin-contact">Contact</label>
+        <input id="admin-contact" type="text" />
+
+        <label class="field-label" for="admin-password">New Password (leave blank to keep current)</label>
+        <input id="admin-password" type="password" placeholder="Min 4 characters" />
+
+        <div class="btn-row">
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+          <button type="button" class="btn btn-outline" onclick="closeAdminModal()">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+  <script src="js/app.js"></script>
+</body>
+</html>
